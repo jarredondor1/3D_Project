@@ -24,6 +24,8 @@ Abre `index.html` en un navegador o publícalo con GitHub Pages (Settings → Pa
 - Biseles en marcos, repisas, puertas, muebles y escalones.
 - Árboles y arbustos reales generados con [EZ-Tree](https://github.com/dgreenheck/ez-tree) (MIT): corteza, hojas y viento; bosque lejano con impostores.
 - Palmera con hojas pinnadas, volcán y cerros con relieve (barrancos, cráter, bosque y ceniza) y pickup doble cabina modelada.
+- Residencial alrededor de la casa modelo: calles con bordillo amarillo, banquetas, alumbrado LED, 38 lotes numerados (algunos vendidos), parque con glorieta y juegos, muro perimetral, portón con garita, señal de ALTO, pasos de cebra, túmulos y valla de venta.
+- Fuera del muro: campo, bosque y casas del pueblo.
 
 ## Medidas
 
