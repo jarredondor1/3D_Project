@@ -22,6 +22,8 @@ Abre `index.html` en un navegador o publícalo con GitHub Pages (Settings → Pa
 - Materiales PBR procedurales con `normalMap` y `roughnessMap`: block con juntas hundidas y poros, repello fino, concreto con desgaste, madera barnizada, vidrio físico, pintura automotriz con clearcoat.
 - Post-proceso en modo Alta calidad: `RenderPass` → `GTAOPass` (oclusión ambiental) → `UnrealBloomPass` sutil → `OutputPass`.
 - Biseles en marcos, repisas, puertas, muebles y escalones.
+- Árboles y arbustos reales generados con [EZ-Tree](https://github.com/dgreenheck/ez-tree) (MIT): corteza, hojas y viento; bosque lejano con impostores.
+- Palmera con hojas pinnadas, volcán y cerros con relieve (barrancos, cráter, bosque y ceniza) y pickup doble cabina modelada.
 
 ## Medidas
 

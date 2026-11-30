@@ -156,7 +156,7 @@ tr.total td{font-weight:700;color:var(--ink);border-bottom:0}
 </nav>
 
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","ez-tree":"https://cdn.jsdelivr.net/npm/@dgreenheck/ez-tree@1.1.0/build/ez-tree.es.js"}}
 </script>
 <script type="module">
 import * as THREE from 'three';
@@ -191,7 +191,7 @@ document.getElementById('app').appendChild(renderer.domElement);
 const ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xc4d2dc, 250, 5200);
+scene.fog = new THREE.Fog(0xc4d2dc, 300, 8500);
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 9000);
 
 /* ============ RANDOM + TEXTURES ============ */
@@ -574,14 +574,41 @@ function plant(g,x,z,s=1,pot=M.potWhite){
 }
 function blobGeo(seed){const geo=new THREE.SphereGeometry(1,16,12);const p=geo.attributes.position;for(let i=0;i<p.count;i++){const k=1+.12*Math.sin(p.getX(i)*6+seed+p.getY(i)*4)*Math.cos(p.getZ(i)*5+seed);p.setXYZ(i,p.getX(i)*k,p.getY(i)*k,p.getZ(i)*k);}geo.computeVertexNormals();return geo;}
 const BLOB=blobGeo(1.3);
-function bush(parent,x,z,s=1,mat){for(let i=0;i<4;i++){const m=new THREE.Mesh(BLOB,mat||(R()<.5?M.bush:M.bush2));const r=rr(.25,.42)*s;m.scale.set(r,r*.85,r);m.position.set(x+rr(-.3,.3)*s,r*.75,z+rr(-.3,.3)*s);m.castShadow=m.receiveShadow=true;parent.add(m);}}
+function bush(parent,x,z,s=1,mat){EZ.bushes.push([x,z,s]);parent=EZ.placeholders;for(let i=0;i<4;i++){const m=new THREE.Mesh(BLOB,mat||(R()<.5?M.bush:M.bush2));const r=rr(.25,.42)*s;m.scale.set(r,r*.85,r);m.position.set(x+rr(-.3,.3)*s,r*.75,z+rr(-.3,.3)*s);m.castShadow=m.receiveShadow=true;parent.add(m);}}
+// palmera: tronco anillado y curvo, ~18 hojas pinnadas (raquis + foliolos), cocos
+mk('palmBark',256,(g,s)=>{g.fillStyle='#8a7a66';g.fillRect(0,0,s,s);for(let y=0;y<s;y+=rr(7,12)){g.fillStyle=`rgba(${pick(['70,58,46','104,92,76','58,48,38'])},${rr(.5,.9)})`;g.fillRect(0,y,s,rr(2,4));}
+  dots(g,s,1500,['#6e604f','#a39582','#5a4c3e'],.5,2,.2,.6);},3);
+const FROND=(()=>{const out=[];for(let v=0;v<3;v++){const L=rr(2.5,3.1),N=38,pos=[],col=[],c0=new THREE.Color(0x2f5a1f),c1=new THREE.Color(0x7d9a3c),c2=new THREE.Color();
+  const P=t=>new THREE.Vector3(0,L*.38*t-L*.62*t*t,L*t),D=t=>new THREE.Vector3(0,L*.38-L*1.24*t,L).normalize();
+  for(let k=2;k<N;k++){const t=k/N,b=P(t),d=D(t),l=(.12+.78*Math.pow(Math.sin(Math.PI*Math.min(1,t*1.08)),.7))*rr(.9,1.1),w=.045;
+    for(const sd of [-1,1]){const dir=new THREE.Vector3(sd*.82,-.28-.25*t,0).addScaledVector(d,.5).normalize();const tip=b.clone().addScaledVector(dir,l).add(new THREE.Vector3(0,-l*l*.25,0));
+      const a1=b.clone().addScaledVector(d,-w/2),a2=b.clone().addScaledVector(d,w/2),t1=tip.clone().addScaledVector(d,-w*.15),t2=tip.clone().addScaledVector(d,w*.15);
+      for(const q of [a1,a2,t2,a1,t2,t1])pos.push(q.x,q.y,q.z);
+      c2.copy(c0).lerp(c1,rr(.1,.5));const ct=c2.clone().lerp(new THREE.Color(0xa7a04a),rr(.1,.4));for(const cc of [c2,c2,ct,c2,ct,ct])col.push(cc.r,cc.g,cc.b);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
+  const pts=[];for(let i=0;i<=12;i++)pts.push(P(i/12));const rach=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),16,.022,5);out.push([g,rach]);}return out;})();
+M.palmLeaf=S({vertexColors:true,side:THREE.DoubleSide,roughness:.75});M.palmDry=S({color:0x8f7a52,side:THREE.DoubleSide,roughness:.9});
+M.palmBark=S({map:T.palmBark,...N('palmBark',1.2),roughness:.95});M.coco=S({color:0x6b7a2a,roughness:.5});
 function palm(parent,x,z,h=4.2){
+  const dir=R()*6.28,lean=rr(.25,.5),pts=[];for(let i=0;i<=8;i++){const t=i/8;pts.push(new THREE.Vector3(x+Math.cos(dir)*lean*t*t,h*t,z+Math.sin(dir)*lean*t*t));}
+  const curve=new THREE.CatmullRomCurve3(pts),tg=new THREE.TubeGeometry(curve,40,1,12);const tp=tg.attributes.position;
+  for(let i=0;i<tp.count;i++){const seg=Math.floor(i/13),t=seg/40,c=curve.getPoint(t),k=(.17-.06*t)*(1+.12*Math.exp(-t*12));tp.setXYZ(i,c.x+(tp.getX(i)-c.x)*k,c.y+(tp.getY(i)-c.y)*k,c.z+(tp.getZ(i)-c.z)*k);}
+  tg.computeVertexNormals();const uv=tg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),uv.getX(i)*h*1.6);
+  const tr=new THREE.Mesh(tg,M.palmBark);tr.castShadow=tr.receiveShadow=true;parent.add(tr);
+  const top=curve.getPoint(1);const crown=new THREE.Group();crown.position.copy(top);parent.add(crown);
+  const n=18;for(let i=0;i<n;i++){const [fg,rg]=FROND[i%3],dry=i>=n-3;const yaw=i*2.39996+R()*.2,pitch=dry?rr(.9,1.3):-rr(.05,.75)+(i/n)*.55;
+    const piv=new THREE.Group();piv.rotation.y=yaw;const a=new THREE.Group();a.rotation.x=pitch;piv.add(a);const s1=dry?.7:rr(.85,1.1);a.scale.setScalar(s1);
+    const f=new THREE.Mesh(fg,dry?M.palmDry:M.palmLeaf);f.castShadow=true;a.add(f);a.add(new THREE.Mesh(rg,dry?M.palmDry:M.trunk));crown.add(piv);}
+  for(let i=0;i<7;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),M.coco);const a=i*.9;c.position.set(Math.cos(a)*.16,-.12-R()*.12,Math.sin(a)*.16);c.castShadow=true;crown.add(c);}
+}
+function palmOld(parent,x,z,h=4.2){
   let px=x,pz=z,py=0;const lean=rr(.04,.09),dir=R()*6.28;
   for(let i=0;i<7;i++){const seg=h/7;CYL(.11-i*.008,.14-i*.008,seg+.02,M.trunk,px,py,pz,parent,10);px+=Math.cos(dir)*lean*seg*(i*.4);pz+=Math.sin(dir)*lean*seg*(i*.4);py+=seg;}
   const fg=new THREE.PlaneGeometry(.9,2.6,1,10);fg.translate(0,1.3,0);const pa=fg.attributes.position;for(let i=0;i<pa.count;i++){const y=pa.getY(i);pa.setZ(i,-y*y*.16);}fg.computeVertexNormals();
   for(let i=0;i<11;i++){const piv=new THREE.Group();piv.position.set(px,py,pz);piv.rotation.y=i*.57+R()*.2;const a=new THREE.Group();a.rotation.x=rr(.7,1.25);piv.add(a);const f=new THREE.Mesh(fg,M.frond);f.castShadow=true;a.add(f);parent.add(piv);}
 }
-function tree(parent,x,z,s=1){CYL(.12*s,.2*s,2.2*s,M.trunk,x,0,z,parent,10);for(let i=0;i<6;i++){const m=new THREE.Mesh(BLOB,R()<.5?M.bush:M.bush2);const r=rr(.8,1.3)*s;m.scale.set(r,r*.8,r);m.position.set(x+rr(-1,1)*s,2.6*s+rr(-.3,.6)*s,z+rr(-1,1)*s);m.castShadow=m.receiveShadow=true;parent.add(m);}}
+const EZ={spots:[],bushes:[],placeholders:new THREE.Group(),variants:[],t0:performance.now()};   // árboles reales (EZ-Tree) cargados después
+function tree(parent,x,z,s=1){EZ.spots.push([x,z,s*.82]);const keep=parent;parent=EZ.placeholders;CYL(.12*s,.2*s,2.2*s,M.trunk,x,0,z,parent,10);for(let i=0;i<6;i++){const m=new THREE.Mesh(BLOB,R()<.5?M.bush:M.bush2);const r=rr(.8,1.3)*s;m.scale.set(r,r*.8,r);m.position.set(x+rr(-1,1)*s,2.6*s+rr(-.3,.6)*s,z+rr(-1,1)*s);m.castShadow=m.receiveShadow=true;parent.add(m);}}
 function curtain(x,z,w,h,ry,mat=M.linen){const geo=new THREE.PlaneGeometry(w,h,Math.ceil(w*30),1);const p=geo.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,Math.sin(p.getX(i)*28)*.035);geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:T.fabric,color:mat.color,roughness:1,side:THREE.DoubleSide}));m.position.set(x,h/2+.02,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;house.add(m);}
 function art(mat,w,h,x,y,z,ry){const g=G(x,z,ry,house,y);B(w+.06,h+.06,.03,M.blackMetal,0,-h/2-.03,0,g,{cast:false});vplane(w,h,mat,0,0,.017,0,g);}
@@ -725,17 +752,41 @@ palm(W,-3.9,-2.4,4.6);bush(W,-1.4,-4.9,.8);bush(W,-4.4,-4.9,.7);
 for(const x of [.72,4.88])for(const z of [-.45,-5.25])B(.12,2.6,.12,M.blackMetal,x,0,z,W,{solid:true});
 for(const x of [.72,4.88])B(.14,.2,5.1,M.blackMetal,x,2.5,-2.85,W);
 for(let z=-.45;z>-5.3;z-=.32)B(4.3,.14,.06,M.pergolaWood,2.8,2.6,z,W);
-// car
-{const g=G(2.8,-2.75,Math.PI/2,W);
-  RB(5.2,.52,1.84,.1,M.carPaint,0,.42,0,g,{solid:true});RB(2.5,.62,1.72,.14,M.carPaint,.2,.9,0,g);RB(2.44,.42,1.75,.1,M.darkGlass,.2,1.02,0,g);
-  RB(1.0,.25,1.8,.1,M.carPaint,1.75,.85,0,g);
-  for(const sz of [-1,1])B(1.7,.32,.06,M.carPaint,-1.75,.9,sz*.88,g);B(.06,.32,1.8,M.carPaint,-2.6,.9,0,g);B(1.7,.02,1.7,M.tire,-1.75,.9,0,g);
-  B(.05,.28,1.3,M.blackMetal,2.6,.55,0,g);for(const sz of [-1,1]){B(.05,.1,.32,M.headLight,2.59,.78,sz*.6,g);B(.05,.3,.1,M.tailLight,-2.63,.82,sz*.82,g);}
-  B(.18,.2,1.9,M.blackMetal,2.62,.32,0,g);B(.18,.2,1.9,M.blackMetal,-2.62,.32,0,g);
-  for(const x of [1.65,-1.55])for(const sz of [-1,1]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.28,28),M.tire);wh.rotation.x=Math.PI/2;wh.position.set(x,.4,sz*.82);wh.castShadow=true;g.add(wh);
-    const rim=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.3,20),M.blackMetal);rim.rotation.x=Math.PI/2;rim.position.set(x,.4,sz*.82);g.add(rim);
-    RB(1.0,.14,.1,.03,M.blackMetal,x,.72,sz*.9,g);}
-  for(const sx of [-.4,.8])B(.05,.04,1.6,M.blackMetal,sx,1.54,0,g);}
+// pickup doble cabina: carrocería extruida desde el perfil lateral, arcos de rueda, cabina de vidrio,
+// llantas con perfil redondeado y rines de aluminio de 6 rayos
+{const g=G(2.8,-2.75,Math.PI/2,W);const add=(geo,mat,x=0,y=0,z=0,cast=true)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;g.add(m);return m;};
+  const WR=.44,WF=1.62,WB=-1.58,WY=.42;const ext=(shape,depth,bev)=>{const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:18});geo.translate(0,0,-depth/2);return geo;};
+  // carrocería baja (hasta la línea de cintura)
+  const b=new THREE.Shape();b.moveTo(-2.62,.36);b.lineTo(WB-WR-.06,.36);b.absarc(WB,WY,WR+.06,Math.PI,0,true);b.lineTo(WF-WR-.06,.36);b.absarc(WF,WY,WR+.06,Math.PI,0,true);
+  b.lineTo(2.5,.36);b.quadraticCurveTo(2.66,.38,2.66,.58);b.lineTo(2.62,.86);b.quadraticCurveTo(2.55,.98,2.25,1.0);b.lineTo(1.05,1.06);b.lineTo(-.78,1.06);b.lineTo(-2.6,1.04);b.lineTo(-2.62,.36);
+  const body=add(ext(b,1.66,.07),M.carPaint);colliderMeshes.push(body);
+  // cabina: vidrio + techo y pilares en color carrocería
+  const c=new THREE.Shape();c.moveTo(-.78,1.05);c.lineTo(-.72,1.6);c.quadraticCurveTo(-.68,1.72,-.5,1.73);c.lineTo(.42,1.74);c.quadraticCurveTo(.58,1.73,.68,1.62);c.lineTo(1.1,1.08);c.lineTo(-.78,1.05);
+  add(ext(c,1.5,.05),M.darkGlass);
+  const roof=new THREE.Shape();roof.moveTo(-.72,1.66);roof.quadraticCurveTo(-.68,1.75,-.5,1.76);roof.lineTo(.42,1.77);roof.quadraticCurveTo(.58,1.76,.64,1.68);roof.lineTo(-.72,1.66);add(ext(roof,1.52,.04),M.carPaint);
+  for(const [x,w] of [[-.74,.08],[.14,.07]])for(const sz of [-1,1])add(new THREE.BoxGeometry(w,.62,.03),M.carPaint,x,1.37,sz*.79);   // pilares B y C
+  // caja (batea) abierta
+  add(new THREE.BoxGeometry(1.74,.02,1.5),M.tire,-1.7,1.0,0,false);for(const sz of [-1,1])add(new THREE.BoxGeometry(1.8,.04,.07),M.blackMetal,-1.7,1.08,sz*.8);
+  add(new THREE.BoxGeometry(.06,.05,1.6),M.blackMetal,-2.62,1.08,0);
+  // detalles: parrilla, faros, defensas, espejos, manijas, estribos, calaveras, placas
+  add(new THREE.BoxGeometry(.04,.26,1.0),M.blackGloss,2.67,.74,0);for(let k=0;k<4;k++)add(new THREE.BoxGeometry(.05,.015,.98),M.chrome,2.69,.65+k*.06,0,false);
+  for(const sz of [-1,1]){const hl=add(new THREE.BoxGeometry(.05,.09,.34),M.headLight,2.64,.84,sz*.6,false);hl.rotation.z=-.25;
+    add(new THREE.BoxGeometry(.04,.32,.12),M.tailLight,-2.66,.82,sz*.74,false);
+    const mir=add(new THREE.BoxGeometry(.18,.13,.07),M.carPaint,.95,1.18,sz*.92);mir.rotation.y=sz*.2;add(new THREE.BoxGeometry(.1,.03,.12),M.blackMetal,.98,1.12,sz*.86);
+    for(const x of [.35,-.45])add(new THREE.BoxGeometry(.14,.025,.02),M.chrome,x,.98,sz*.86,false);
+    add(new THREE.BoxGeometry(2.0,.05,.16),M.blackMetal,.15,.42,sz*.92);                           // estribos
+    for(const x of [-.78,.2,1.05])add(new THREE.BoxGeometry(.008,.6,.005),M.tire,x,.68,sz*.835,false); // líneas de puertas
+    for(const wx of [WF,WB]){const fl=add(new THREE.TorusGeometry(WR+.08,.045,6,20,Math.PI),M.blackGloss,wx,WY,sz*.83);fl.scale.z=1.6;}}
+  add(new THREE.BoxGeometry(.16,.18,1.82),M.blackGloss,2.66,.42,0);add(new THREE.BoxGeometry(.12,.16,1.8),M.chrome,-2.67,.42,0);
+  for(const x of [2.72,-2.74])add(new THREE.BoxGeometry(.01,.11,.32),M.whiteMatte,x,x>0?.5:.62,0,false);
+  // llantas y rines
+  const tp=[];for(let k=0;k<=16;k++){const a=-Math.PI/2+Math.PI*k/16;tp.push(new THREE.Vector2(.3+(.14+.03*Math.cos(a))*Math.max(.6,Math.cos(a)**.35),.13*Math.sin(a)));}
+  const tire=new THREE.LatheGeometry([new THREE.Vector2(.28,-.12),...tp,new THREE.Vector2(.28,.12)],32);tire.rotateX(Math.PI/2);
+  M.alloy=M.alloy||S({color:0xb9bcbf,metalness:.9,roughness:.28});
+  for(const wx of [WF,WB])for(const sz of [-1,1]){add(tire,M.tire,wx,WY,sz*.8);const rim=add(new THREE.CylinderGeometry(.27,.27,.2,28),M.alloy,wx,WY,sz*.8);rim.rotation.x=Math.PI/2;
+    add(new THREE.CylinderGeometry(.21,.21,.21,24),M.blackGloss,wx,WY,sz*.8).rotation.x=Math.PI/2;
+    for(let k=0;k<6;k++){const sp=add(new THREE.BoxGeometry(.05,.2,.03),M.alloy,wx,WY,sz*.9,false);sp.rotation.z=k*Math.PI/3;sp.position.x+=Math.sin(-k*Math.PI/3)*.1;sp.position.y+=Math.cos(k*Math.PI/3)*.1;}
+    add(new THREE.CylinderGeometry(.05,.05,.03,12),M.chrome,wx,WY,sz*.92,false).rotation.x=Math.PI/2;}}
 // backyard
 B(4.0,.08,1.6,M.deck,-2.4,0,-19.4,W,{uv:1.2});
 {const g=G(-1.2,-19.5,0,W);CYL(.3,.3,.03,M.woodDark,0,.55,0,g);CYL(.03,.03,.55,M.blackMetal,0,0,0,g,8);for(const s of [-1,1]){const c=G(s*.6,0,-s*Math.PI/2,g);chair(c,M.fabricGreen,M.blackMetal);}}
@@ -775,13 +826,15 @@ wires(mainRow);wires([mainRow[2],corner,...sideRow]);
 // trees (instanced)
 {const trunks=[],cans=[];
   const near=[[-20,-30,1.5],[12,-44,1.8],[28,-16,1.6],[-26,-16,1.3],[-34,-54,1.9],[40,-56,2.1],[-14,30,1.7],[26,34,1.9],[-45,30,1.5],[52,10,1.7],[0,32,1.3],[-24,16,1.4]];
-  const list=[...near];for(let i=0;i<420;i++){const a=R()*6.283,d=rr(70,420);const x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.abs(z-4.7)<6||(Math.abs(x+9.7)<6&&z<0))continue;list.push([x,z,rr(1.4,2.8)]);}
+  for(const [x,z,s] of near)EZ.spots.push([x,z,s]);const list=[];for(let i=0;i<420;i++){const a=R()*6.283,d=rr(70,420);const x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.abs(z-4.7)<6||(Math.abs(x+9.7)<6&&z<0))continue;list.push([x,z,rr(1.4,2.8)]);}
   for(const [x,z,s] of list){trunks.push([x,z,s]);const n=4+((R()*3)|0);for(let k=0;k<n;k++)cans.push([x+rr(-1.6,1.6)*s,rr(3.2,4.8)*s,z+rr(-1.6,1.6)*s,rr(1.2,1.9)*s]);}
   const tm=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.28,1,8),M.trunk,trunks.length);const cm=new THREE.InstancedMesh(blobGeo(2.1),S({color:0xffffff,roughness:.9}),cans.length);
   const o=new THREE.Object3D();const col=new THREE.Color();
   trunks.forEach(([x,z,s],i)=>{o.position.set(x,1.6*s,z);o.scale.set(s,3.2*s,s);o.rotation.set(0,0,0);o.updateMatrix();tm.setMatrixAt(i,o.matrix);});
   cans.forEach(([x,y,z,r],i)=>{o.position.set(x,y,z);o.scale.set(r,r*.78,r);o.rotation.set(0,R()*6,0);o.updateMatrix();cm.setMatrixAt(i,o.matrix);col.setHSL(rr(.22,.3),rr(.35,.55),rr(.17,.27));cm.setColorAt(i,col);});
-  tm.castShadow=cm.castShadow=true;tm.receiveShadow=cm.receiveShadow=true;W.add(tm,cm);}
+  tm.castShadow=cm.castShadow=true;tm.receiveShadow=cm.receiveShadow=true;W.add(tm,cm);EZ.farList=list;EZ.farBlobs=[tm,cm];
+  for(const [x,z,s] of near)tree(W,x,z,s/.82);EZ.spots.length-=near.length;}
+W.add(EZ.placeholders);
 // rocks scattered on the empty lots (like the photos)
 {const geo=new THREE.IcosahedronGeometry(1,0);const list=[];for(let i=0;i<1400;i++){const x=rr(-70,70),z=rr(-70,40);if(flatDist(x,z)<.8)continue;list.push([x,z]);}
   const im=new THREE.InstancedMesh(geo,M.rock,list.length);const o=new THREE.Object3D(),col=new THREE.Color();
@@ -799,14 +852,29 @@ wires(mainRow);wires([mainRow[2],corner,...sideRow]);
 // distant simple houses
 for(let i=0;i<26;i++){const a=R()*6.283,d=rr(60,180);const x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.abs(z-4.7)<9||(Math.abs(x+9.7)<9&&z<0))continue;const w=rr(7,11),dd=rr(8,13),h=rr(2.8,3.4),ry=R()*.3;
   const g=G(x,z,ry,W);B(w,h,dd,M.houseFar,0,0,0,g,{uv:2});const rf=B(w+.6,.12,dd+.6,M.tin,0,h,0,g);rf.rotation.z=.06;}
-// volcano + rocky outcrops (north, behind the house)
-{const pts=[];for(let i=0;i<=40;i++){const t=i/40;pts.push(new THREE.Vector2(60+1700*Math.pow(1-t,2.1),t*780));}
-  const geo=new THREE.LatheGeometry(pts.reverse(),96);const p=geo.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);const ang=Math.atan2(p.getZ(i),p.getX(i));const n=1+.05*Math.sin(ang*9+y*.02)+.03*Math.sin(ang*23);p.setX(i,p.getX(i)*n);p.setZ(i,p.getZ(i)*n);}geo.computeVertexNormals();
-  const v=new THREE.Mesh(geo,M.mountain);v.position.set(-300,-10,-3600);W.add(v);
-  const v2=v.clone();v2.scale.set(.8,.75,.8);v2.position.set(1500,-10,-4300);W.add(v2);
-  const rg=new THREE.IcosahedronGeometry(1,3);const rp=rg.attributes.position;for(let i=0;i<rp.count;i++){const k=1+.25*Math.sin(rp.getX(i)*5)*Math.cos(rp.getZ(i)*4)+rr(-.06,.06);rp.setXYZ(i,rp.getX(i)*k,rp.getY(i)*k,rp.getZ(i)*k);}rg.computeVertexNormals();
-  const rockM=S({color:0x5a5e58,roughness:1});[[-300,-1900,170,120],[-160,-1950,120,150],[-40,-1880,90,95],[380,-2100,200,80]].forEach(([x,z,r,h])=>{const m=new THREE.Mesh(rg,rockM);m.scale.set(r,h,r*.7);m.position.set(x,-10,z);W.add(m);});
-  const hills=new THREE.Mesh(rg,M.farGround);hills.scale.set(900,120,300);hills.position.set(2400,-40,-2600);W.add(hills);}
+// volcán y cerros: terreno con relieve (barrancos radiales, cráter, bosque abajo, ceniza arriba)
+{const vn=(()=>{const P=new Uint8Array(512);for(let i=0;i<256;i++)P[i]=i;for(let i=255;i>0;i--){const j=(R()*(i+1))|0;[P[i],P[j]]=[P[j],P[i]];}for(let i=0;i<256;i++)P[i+256]=P[i];
+    const f=t=>t*t*(3-2*t),h=(x,y)=>P[P[x&255]+(y&255)]/255;return (x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=f(xf),v=f(yf);
+      return (h(xi,yi)*(1-u)+h(xi+1,yi)*u)*(1-v)+(h(xi,yi+1)*(1-u)+h(xi+1,yi+1)*u)*v;};})();
+  const fbm=(x,y,o=5)=>{let a=0,amp=.5,fr=1;for(let i=0;i<o;i++){a+=amp*vn(x*fr,y*fr);amp*=.5;fr*=2.03;}return a;};
+  const ridged=(x,y,o=4)=>{let a=0,amp=.55,fr=1;for(let i=0;i<o;i++){a+=amp*(1-Math.abs(vn(x*fr,y*fr)*2-1));amp*=.5;fr*=2.1;}return a;};
+  const cones=[{x:-300,z:-3600,R:2000,H:1050,cr:.055,seed:3},{x:1600,z:-4500,R:1700,H:820,cr:.07,seed:11}];
+  const height=(x,z)=>{let h=fbm(x*.0012+7,z*.0012)*230*THREE.MathUtils.smoothstep(-z,1300,2600);
+    for(const c of cones){const dx=x-c.x,dz=z-c.z,r=Math.hypot(dx,dz)/c.R;if(r>=1.15)continue;const a=Math.atan2(dz,dx);
+      let v=c.H*Math.pow(Math.max(0,1-r),1.55);if(r<c.cr)v-=c.H*.07*(1-r/c.cr)**.5;                        // cráter
+      v-=c.H*.09*ridged(a*9/Math.PI+c.seed,r*7+c.seed)*Math.sin(Math.PI*Math.min(1,r*1.1));                // barrancos
+      v+=c.H*.035*(fbm(dx*.004+c.seed,dz*.004)-.5);h=Math.max(h,v);}return h;};
+  const W0=-4600,W1=4600,Z0=-1400,Z1=-6800,sx=300,sz=180;const geo=new THREE.PlaneGeometry(W1-W0,Z0-Z1,sx,sz);geo.rotateX(-Math.PI/2);geo.translate((W0+W1)/2,0,(Z0+Z1)/2);
+  const pa=geo.attributes.position;for(let i=0;i<pa.count;i++)pa.setY(i,height(pa.getX(i),pa.getZ(i))-12);geo.computeVertexNormals();
+  const nr=geo.attributes.normal,cols=[],cF=new THREE.Color(0x2f4a24),cF2=new THREE.Color(0x46612f),cS=new THREE.Color(0x6e6a55),cA=new THREE.Color(0x4b4643),cR=new THREE.Color(0x3a3633),c=new THREE.Color();
+  for(let i=0;i<pa.count;i++){const y=pa.getY(i)+12,x=pa.getX(i),z=pa.getZ(i),slope=1-nr.getY(i);let hn=0;for(const k of cones)hn=Math.max(hn,y/k.H*(Math.hypot(x-k.x,z-k.z)<k.R*1.1?1:0));
+    const n=fbm(x*.01,z*.01,3);c.copy(cF).lerp(cF2,n);c.lerp(cS,THREE.MathUtils.smoothstep(hn,.42,.62));c.lerp(cA,THREE.MathUtils.smoothstep(hn,.6,.78));c.lerp(cR,THREE.MathUtils.smoothstep(slope,.35,.6)*.7);cols.push(c.r,c.g,c.b);}
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+  const v=new THREE.Mesh(geo,S({vertexColors:true,roughness:1}));v.receiveShadow=false;W.add(v);
+  // nubes sueltas alrededor de la cumbre
+  const ct=(()=>{const [cvs,g]=cv(256);const gr=g.createRadialGradient(128,128,10,128,128,128);gr.addColorStop(0,'rgba(255,255,255,.85)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,256,256);return tex(cvs);})();
+  for(let i=0;i<9;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:ct,transparent:true,opacity:rr(.35,.6),depthWrite:false,fog:true}));const c0=cones[i%2];
+    sp.position.set(c0.x+rr(-700,700),c0.H*rr(.55,.85),c0.z+rr(-300,500));sp.scale.set(rr(500,900),rr(160,260),1);W.add(sp);}}
 
 /* ============ SKY, SUN, ENV ============ */
 const sky=new Sky();sky.scale.setScalar(8000);scene.add(sky);
@@ -1058,6 +1126,7 @@ mapC.addEventListener('click',e=>{const r=mapC.getBoundingClientRect();const x=M
 /* ============ LOOP ============ */
 const clock=new THREE.Clock();
 function step0(fixedDt){const dt=fixedDt||Math.min(.05,clock.getDelta())||.016;const p=camera.position;
+  if(EZ.variants.length){const tt=(performance.now()-EZ.t0)/1000;for(const v of EZ.variants)v.update(tt);}
   if(mode==='walk'){
     let f=0,s=0,turn=0;if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyD)s+=1;if(keys.KeyA)s-=1;if(keys.ArrowLeft||keys.KeyQ)turn+=1;if(keys.ArrowRight||keys.KeyE)turn-=1;
     f-=jv.y;s+=jv.x*.8;yaw+=turn*1.9*dt;
@@ -1087,10 +1156,43 @@ setMode('orbit');setTime(8.5);applyLights();
 envRT=pmrem.fromScene(envScene,.03);scene.environment=envRT.texture;
 const hideLoad=()=>{const l=document.getElementById('loading');if(l.classList.contains('out'))return;l.classList.add('out');setTimeout(()=>l.hidden=true,450);if(innerWidth<=700)setTimeout(()=>hint('Toca «Recorrido» para ver la casa por dentro'),900);};requestAnimationFrame(hideLoad);setTimeout(hideLoad,1500);
 step();
+/* ============ ÁRBOLES REALES (EZ-Tree, MIT) ============
+   Cercanos: árboles 3D con corteza, hojas y viento. Lejanos: impostores (2 planos cruzados con
+   la imagen del mismo árbol renderizada una vez). En celular se generan con menos hojas. */
+async function loadTrees(){
+  const {Tree}=await import('ez-tree');const lite=isTouch||isSmall;
+  const make=(preset,seed,leafK=1)=>{const t=new Tree();t.loadPreset(preset);t.options.seed=seed;if(lite)leafK*=.6;t.options.leaves.count=Math.round(t.options.leaves.count*leafK);t.generate();
+    t.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;
+      // Phong → PBR para que reciban la luz del HDRI; se conserva el viento del shader original
+      const old=o.material,leaf=old.alphaTest>0,m=S({map:old.map,normalMap:old.normalMap||null,aoMap:old.aoMap||null,color:old.color,side:old.side,
+        alphaTest:leaf?.22:0,roughness:leaf?.75:.95,roughnessMap:old.roughnessMap||null});
+      if(old.onBeforeCompile&&leaf){const f=old.onBeforeCompile;m.onBeforeCompile=sh=>{f(sh);m.userData.shader=sh;};m.customProgramCacheKey=()=>'ezleaf';}
+      if(leaf&&m.map){m.map.minFilter=THREE.LinearFilter;m.map.generateMipmaps=false;}   // sin mipmaps: las hojas no se borran a la distancia
+      o.material=m;if(o===t.leavesMesh)t.leavesMesh.material=m;if(o.material&&'envMapIntensity' in o.material)allMats.add(o.material);}});const b=new THREE.Box3().setFromObject(t);t.userData.h=b.max.y-b.min.y;t.userData.box=b;EZ.variants.push(t);return t;};
+  const TV=[make('Oak Medium',11),make('Ash Medium',22),make('Oak Large',33,.8),make('Oak Small',44)];
+  const BV=[make('Bush 1',5,.8),make('Bush 2',6,.8),make('Bush 3',7,.8)];
+  const place=(src,x,z,h,parent=W)=>{const t=src.clone();t.scale.setScalar(h/src.userData.h);t.position.set(x,groundH(x,z),z);t.rotation.y=R()*6.28;parent.add(t);return t;};
+  EZ.spots.forEach(([x,z,s],i)=>place(TV[i%TV.length],x,z,s*5.4*rr(.9,1.1)));
+  EZ.bushes.forEach(([x,z,s],i)=>place(BV[i%BV.length],x,z,s*.95*rr(.85,1.15)));
+  // impostores para el bosque lejano (esperar a que carguen las texturas de hojas y corteza)
+  const maps=[];TV.forEach(v=>v.traverse(o=>{if(o.isMesh&&o.material.map)maps.push(o.material.map);}));
+  await new Promise(res=>{const t0=performance.now();const chk=()=>maps.every(m=>m.image&&(m.image.width||m.image.naturalWidth))||performance.now()-t0>8000?res():setTimeout(chk,100);chk();});
+  const rt=new THREE.WebGLRenderTarget(256*TV.length,512,{samples:4});EZ.rt=rt;const isc=new THREE.Scene();isc.add(new THREE.HemisphereLight(0xe8f0ff,0x6b5a45,1.6));const dl=new THREE.DirectionalLight(0xfff2dd,2.4);dl.position.set(3,6,8);isc.add(dl);
+  const cc=new THREE.Color();renderer.getClearColor(cc);const ca=renderer.getClearAlpha();renderer.setClearColor(0x000000,0);rt.viewport.set(0,0,rt.width,rt.height);renderer.setRenderTarget(rt);renderer.clear();
+  TV.forEach((v,i)=>{const b=v.userData.box,w=Math.max(b.max.x-b.min.x,b.max.z-b.min.z),h=v.userData.h,fw=Math.max(w,h/2)*1.05;const cam=new THREE.OrthographicCamera(-fw/2,fw/2,fw*2,0,.1,500);
+    cam.position.set((b.min.x+b.max.x)/2,b.min.y,b.max.z+100);cam.lookAt(cam.position.x,b.min.y,0);const t=v.clone();isc.add(t);rt.viewport.set(i*256,0,256,512);rt.scissor.set(i*256,0,256,512);rt.scissorTest=true;renderer.setRenderTarget(rt);renderer.render(isc,cam);isc.remove(t);v.userData.fw=fw;});
+  rt.scissorTest=false;renderer.setRenderTarget(null);renderer.setClearColor(cc,ca);
+  TV.forEach((v,i)=>{const geo=mergeGeometries([new THREE.PlaneGeometry(1,2),new THREE.PlaneGeometry(1,2).rotateY(Math.PI/2)]);geo.translate(0,1,0);
+    const uv=geo.attributes.uv;for(let k=0;k<uv.count;k++)uv.setX(k,(i+uv.getX(k))/TV.length);
+    const mat=S({map:rt.texture,alphaTest:.45,side:THREE.DoubleSide,roughness:1});const pts=EZ.farList.filter((_,k)=>k%TV.length===i);
+    const im=new THREE.InstancedMesh(geo,mat,pts.length);const o=new THREE.Object3D();pts.forEach(([x,z,s],k)=>{const sc=s*5.4/v.userData.h,fw=v.userData.fw*sc;o.position.set(x,0,z);o.scale.set(fw,fw,fw);o.rotation.set(0,R()*3,0);o.updateMatrix();im.setMatrixAt(k,o.matrix);});
+    im.receiveShadow=true;W.add(im);});
+  EZ.placeholders.visible=false;EZ.farBlobs.forEach(m=>m.visible=false);setTime(curHour);}
+setTimeout(()=>loadTrees().catch(e=>console.warn('Árboles reales no disponibles',e)),50);
 // cargar HDRI sin bloquear el primer cuadro
 Promise.all([loadHDRI('park'),loadHDRI('sunset').catch(()=>null)]).then(([d,k])=>{HDRI.day=d;HDRI.dusk=k;
   envMix.mat.uniforms.day.value=d;envMix.mat.uniforms.dusk.value=k||d;setTime(curHour);}).catch(e=>console.warn('HDRI no disponible, uso cielo procedural',e));
-window.__casa={HDRI,envMix,camera,setTime,spotGo,goView,SPOTS,VIEWS,setRoof,walkTo,frame:(n=70,dt=.033)=>{for(let i=0;i<n;i++)step0(dt);},setLights:v=>{lightsOn=v;applyLights();},setHQ:v=>{hq=v;},state:()=>({mode,yaw,route:!!route,lookGoal:!!lookGoal,tour:tour?tour.i:null,pos:camera.position.toArray()}),ZONES,applyFinish};
+window.__casa={EZ,HDRI,envMix,camera,setTime,spotGo,goView,SPOTS,VIEWS,setRoof,walkTo,frame:(n=70,dt=.033)=>{for(let i=0;i<n;i++)step0(dt);},setLights:v=>{lightsOn=v;applyLights();},setHQ:v=>{hq=v;},state:()=>({mode,yaw,route:!!route,lookGoal:!!lookGoal,tour:tour?tour.i:null,pos:camera.position.toArray()}),ZONES,applyFinish};
 </script>
 
 </body>
