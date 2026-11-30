@@ -15,6 +15,14 @@ Abre `index.html` en un navegador o publícalo con GitHub Pages (Settings → Pa
 - Acabados por habitación: 6 tipos de piso y 6 colores de pared (se guardan en el navegador).
 - Hora del día, luces interiores, quitar el techo y modo de alta calidad.
 
+## Render
+
+- HDRI real de Poly Haven (CC0, vía `@pmndrs/assets`) mezclado según la hora (día / atardecer) y convertido con `PMREMGenerator` en `scene.environment`.
+- Temperatura de color del sol por hora (≈2300 K al amanecer/atardecer, ≈5600 K al mediodía), exposición y reflejos dinámicos.
+- Materiales PBR procedurales con `normalMap` y `roughnessMap`: block con juntas hundidas y poros, repello fino, concreto con desgaste, madera barnizada, vidrio físico, pintura automotriz con clearcoat.
+- Post-proceso en modo Alta calidad: `RenderPass` → `GTAOPass` (oclusión ambiental) → `UnrealBloomPass` sutil → `OutputPass`.
+- Biseles en marcos, repisas, puertas, muebles y escalones.
+
 ## Medidas
 
 Lote supuesto de 10 m × 22 m, casa de 1 nivel de 117 m² y techo de losa a 2.80 m. Se ajustan en la sección `CONFIG` de `index.html`.
