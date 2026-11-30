@@ -1174,6 +1174,9 @@ async function loadPeople(){for(const p of PEOPLE_SET){try{
     root.scale.multiplyScalar(.01*(p.k||1));   // Mixamo trabaja en centímetros
     const holder=new THREE.Group();holder.add(root);W.add(holder);
     const mixer=new THREE.AnimationMixer(root);const clip=g.animations.reduce((a,b)=>!a||b.duration>a.duration?b:a,null);if(clip){const a=mixer.clipAction(clip);a.play();a.time=Math.random()*clip.duration;if(p.ts)a.timeScale=p.ts;}
+    // algunos personajes de Mixamo vienen a otra escala: se corrige midiendo la cadera (≈0.98 m en una persona de 1.75 m)
+    mixer.update(0);holder.updateMatrixWorld(true);let hips=null;root.traverse(o=>{if(!hips&&o.isBone&&/hips/i.test(o.name))hips=o;});
+    if(hips){const hy=hips.getWorldPosition(new THREE.Vector3()).y;const k=.98*((p.h||1.75)/1.75)/hy;if(hy>0&&Math.abs(k-1)>.1)root.scale.multiplyScalar(k);}
     const P=PATHS[p.path];const st={holder,mixer,P,s:(p.at||0)*(P?P.L:0),dir:p.dir||1,speed:p.v||1.3,yaw:0,pose:p.pose};
     if(!P){holder.position.set(p.pose[0],walkY(p.pose[0],p.pose[1]),p.pose[1]);holder.rotation.y=p.pose[2];}
     PEOPLE.push(st);}catch(e){console.warn('Persona no disponible',p.f,e);}}}
